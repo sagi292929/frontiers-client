@@ -1,0 +1,39 @@
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { latLng } from 'leaflet';
+import type { MapObject } from './MapView';
+
+interface MapDataProps {
+  objects: MapObject[];
+}
+
+export function MapData({ objects }: MapDataProps) {
+  if (objects.length === 0) {
+    return <Typography color="text.secondary">No Data</Typography>;
+  }
+
+  return (
+    <TableContainer role="region" aria-label="Scrollable map objects" tabIndex={0} sx={{ maxHeight: 320 }}>
+      <Table size="small" stickyHeader aria-label="Map object data">
+        <TableHead>
+          <TableRow>
+            <TableCell scope="col">Object</TableCell>
+            <TableCell scope="col" align="right">Lat</TableCell>
+            <TableCell scope="col" align="right">Lon</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {objects.map((object) => {
+            const position = latLng(object.position);
+            return (
+              <TableRow key={object.id}>
+                <TableCell component="th" scope="row">{object.title ?? object.id}</TableCell>
+                <TableCell align="right">{position.lat.toFixed(5)}</TableCell>
+                <TableCell align="right">{position.lng.toFixed(5)}</TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  );
+}

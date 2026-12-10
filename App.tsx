@@ -1,6 +1,6 @@
 import { CssBaseline, Typography } from '@mui/material';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { AppLayout } from './components/AppLayout';
+import { MapView } from './components/map/MapView';
 import './index.css';
 
 export function App() {
@@ -9,16 +9,11 @@ export function App() {
       <CssBaseline />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<AppLayout />}>
-            <Route
-              index
-              element={<Typography component="h1" variant="h4">Welcome</Typography>}
-            />
-            <Route
-              path="*"
-              element={<Typography component="h1" variant="h4">Page not found</Typography>}
-            />
-          </Route>
+          <Route path="/" element={<MapView center={[0, 0]} zoom={2} />} />
+          <Route
+            path="*"
+            element={<Typography component="h1" variant="h4">Page not found</Typography>}
+          />
         </Routes>
       </BrowserRouter>
     </>

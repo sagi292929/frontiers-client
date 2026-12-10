@@ -8,13 +8,12 @@ export const appTheme = createTheme({
     },
     typography: {
         fontFamily: '"Inter", "Roboto", sans-serif',
-        button: { textTransform: 'none', fontWeight: 600 },
     },
     components: {
         MuiButton: {
-            defaultProps: { disableElevation: true },
+            defaultProps: { disableElevation: true, variant: 'outlined', size: 'small' },
             styleOverrides: {
-                root: { borderRadius: 8 },
+                root: { borderRadius: 8, textTransform: 'none', fontWeight: 600 },
             },
         },
     },
