@@ -3,7 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet-draw/dist/leaflet.draw.css';
 import { useCallback, useEffect, useRef } from 'react';
-import { FeatureGroup, MapContainer as LeafletMapContainer, TileLayer, useMap } from 'react-leaflet';
+import { FeatureGroup, MapContainer as LeafletMapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import { EditControl } from 'react-leaflet-draw';
 import { MapObjectMarker } from './MapObjectMarker';
 import type { MapViewProps } from './MapView';
@@ -27,6 +27,25 @@ const POLYGON_OPTIONS = {
   allowIntersection: false,
   shapeOptions: { color: '#1d4ed8', fillColor: '#3b82f6', fillOpacity: 0.25 },
 };
+
+function MapSelectionClear({
+  isDrawingPolygon,
+  selectedZoneId,
+  onZoneDeselect,
+}: {
+  isDrawingPolygon: boolean;
+  selectedZoneId?: string | null;
+  onZoneDeselect?: () => void;
+}) {
+  useMapEvents({
+    click: () => {
+      if (!isDrawingPolygon && selectedZoneId != null) {
+        onZoneDeselect?.();
+      }
+    },
+  });
+  return null;
+}
 
 function PolygonDrawing({
   request,
@@ -77,6 +96,7 @@ type MapContainerProps = Omit<MapViewProps, 'zoom' | 'zones' | 'objects'> &
     zones: ManagedZone[];
     polygonDrawRequest: number;
     polygonCancelRequest: number;
+    isDrawingPolygon: boolean;
     onPolygonDrawingChange: (drawing: boolean) => void;
     onPolygonCreated: (positions: L.LatLngExpression[]) => void;
   };
@@ -88,9 +108,11 @@ export function MapContainer({
   objects,
   selectedZoneId,
   onZoneSelect,
+  onZoneDeselect,
   onObjectClick,
   polygonDrawRequest,
   polygonCancelRequest,
+  isDrawingPolygon,
   onPolygonDrawingChange,
   onPolygonCreated,
 }: MapContainerProps) {
@@ -125,6 +147,11 @@ export function MapContainer({
         scrollWheelZoom
       >
         <TileLayer url={DEFAULT_TILE_URL} attribution={TILE_ATTRIBUTION} />
+        <MapSelectionClear
+          isDrawingPolygon={isDrawingPolygon}
+          selectedZoneId={selectedZoneId}
+          onZoneDeselect={onZoneDeselect}
+        />
         <FeatureGroup ref={featureGroup}>
           <EditControl position="topright" draw={DRAW_OPTIONS} edit={EDIT_OPTIONS} onCreated={handleCreated} />
         </FeatureGroup>
@@ -138,7 +165,7 @@ export function MapContainer({
             key={zone.id}
             {...zone}
             selected={zone.id === selectedZoneId}
-            onSelect={onZoneSelect}
+            onSelect={isDrawingPolygon ? undefined : onZoneSelect}
             isDraft={zone.source === 'draft'}
           />
         ))}

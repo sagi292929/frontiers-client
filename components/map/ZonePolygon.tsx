@@ -1,3 +1,4 @@
+import { DomEvent } from 'leaflet';
 import type { PathOptions } from 'leaflet';
 import { Polygon } from 'react-leaflet';
 import type { MapZone } from './types';
@@ -61,7 +62,12 @@ export function ZonePolygon({
       positions={positions}
       pathOptions={pathOptions}
       eventHandlers={{
-        click: () => onSelect?.(id),
+        click: (event) => {
+          if (onSelect) {
+            DomEvent.stopPropagation(event);
+            onSelect(id);
+          }
+        },
       }}
     />
   );

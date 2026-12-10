@@ -12,8 +12,9 @@ export interface MapViewProps {
   zoom?: number;
   zones?: MapZone[];
   objects?: MapObject[];
-  selectedZoneId?: string;
+  selectedZoneId?: string | null;
   onZoneSelect?: (id: string) => void;
+  onZoneDeselect?: () => void;
   onObjectClick?: (id: string) => void;
 }
 
@@ -24,11 +25,13 @@ export function MapView({
   objects = [],
   selectedZoneId,
   onZoneSelect,
+  onZoneDeselect,
   onObjectClick,
 }: MapViewProps) {
   const [polygonDrawRequest, setPolygonDrawRequest] = useState(0);
   const [polygonCancelRequest, setPolygonCancelRequest] = useState(0);
   const [isDrawingPolygon, setIsDrawingPolygon] = useState(false);
+  const [localSelectedZoneId, setLocalSelectedZoneId] = useState<string | null>(null);
   const [draftZones, setDraftZones] = useState<ManagedZone[]>(() =>
     zones.map((zone) => ({ ...zone, source: 'server' })),
   );
@@ -45,6 +48,20 @@ export function MapView({
     ).join('')}`;
     setDraftZones((current) => [...current, { id, positions, source: 'draft' }]);
   }, []);
+
+  const handleZoneSelect = useCallback((id: string) => {
+    if (selectedZoneId === undefined) {
+      setLocalSelectedZoneId(id);
+    }
+    onZoneSelect?.(id);
+  }, [onZoneSelect, selectedZoneId]);
+
+  const handleZoneDeselect = useCallback(() => {
+    if (selectedZoneId === undefined) {
+      setLocalSelectedZoneId(null);
+    }
+    onZoneDeselect?.();
+  }, [onZoneDeselect, selectedZoneId]);
 
   return (
     <Box
@@ -82,8 +99,10 @@ export function MapView({
             zoom={zoom}
             zones={draftZones}
             objects={objects}
-            selectedZoneId={selectedZoneId}
-            onZoneSelect={onZoneSelect}
+            selectedZoneId={selectedZoneId === undefined ? localSelectedZoneId : selectedZoneId}
+            onZoneSelect={handleZoneSelect}
+            onZoneDeselect={handleZoneDeselect}
+            isDrawingPolygon={isDrawingPolygon}
             onObjectClick={onObjectClick}
             polygonDrawRequest={polygonDrawRequest}
             polygonCancelRequest={polygonCancelRequest}
