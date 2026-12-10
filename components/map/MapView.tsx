@@ -1,11 +1,16 @@
 import { Box, Card } from '@mui/material';
 import type { LatLngExpression } from 'leaflet';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { DeleteAllPolygonsDialog } from './DeleteAllPolygonsDialog';
 import { MapContainer } from './MapContainer';
 import { MapTools } from './MapTools';
 import type { ManagedZone, MapObject, MapZone } from './types';
 
 const EMPTY_ZONES: MapZone[] = [];
+
+function deletePolygons(_polygons: ManagedZone[]): void {
+  // Server deletion will be implemented when the API is available.
+}
 
 export interface MapViewProps {
   center: LatLngExpression;
@@ -32,6 +37,9 @@ export function MapView({
   const [polygonCancelRequest, setPolygonCancelRequest] = useState(0);
   const [isDrawingPolygon, setIsDrawingPolygon] = useState(false);
   const [localSelectedZoneId, setLocalSelectedZoneId] = useState<string | null>(null);
+  const [polygonDeleteMessage, setPolygonDeleteMessage] = useState('');
+  const deleteDialog = useRef<HTMLDialogElement>(null);
+  const activeSelectedZoneId = selectedZoneId === undefined ? localSelectedZoneId : selectedZoneId;
   const [draftZones, setDraftZones] = useState<ManagedZone[]>(() =>
     zones.map((zone) => ({ ...zone, source: 'server' })),
   );
@@ -62,6 +70,40 @@ export function MapView({
     }
     onZoneDeselect?.();
   }, [onZoneDeselect, selectedZoneId]);
+
+  const handleDeleteZones = (zonesToDelete: ManagedZone[]) => {
+    const draftIds = new Set(zonesToDelete.filter((zone) => zone.source === 'draft').map((zone) => zone.id));
+    const serverZones = zonesToDelete.filter((zone) => zone.source === 'server');
+
+    if (serverZones.length > 0) {
+      deletePolygons(serverZones);
+      setPolygonDeleteMessage('Server polygon deletion is not available yet. Server polygons remain on the map.');
+    } else {
+      setPolygonDeleteMessage('');
+    }
+
+    if (draftIds.size > 0) {
+      setDraftZones((current) => current.filter((zone) => zone.source !== 'draft' || !draftIds.has(zone.id)));
+      if (activeSelectedZoneId != null && draftIds.has(activeSelectedZoneId)) {
+        handleZoneDeselect();
+      }
+    }
+  };
+
+  const handleDeletePolygon = () => {
+    setPolygonDeleteMessage('');
+    if (activeSelectedZoneId == null) {
+      deleteDialog.current?.showModal();
+      return;
+    }
+
+    const selected = draftZones.find((zone) => zone.id === activeSelectedZoneId);
+    if (selected) {
+      handleDeleteZones([selected]);
+    } else {
+      setPolygonDeleteMessage('The selected polygon is no longer on the map.');
+    }
+  };
 
   return (
     <Box
@@ -99,7 +141,7 @@ export function MapView({
             zoom={zoom}
             zones={draftZones}
             objects={objects}
-            selectedZoneId={selectedZoneId === undefined ? localSelectedZoneId : selectedZoneId}
+            selectedZoneId={activeSelectedZoneId}
             onZoneSelect={handleZoneSelect}
             onZoneDeselect={handleZoneDeselect}
             isDrawingPolygon={isDrawingPolygon}
@@ -111,12 +153,16 @@ export function MapView({
           />
           <MapTools
             objects={objects}
+            hasPolygons={draftZones.length > 0}
             onAddPolygon={() => setPolygonDrawRequest((request) => request + 1)}
+            onDeletePolygon={handleDeletePolygon}
             onCancelPolygon={() => setPolygonCancelRequest((request) => request + 1)}
             isDrawingPolygon={isDrawingPolygon}
+            polygonDeleteMessage={polygonDeleteMessage}
           />
         </Box>
       </Card>
+      <DeleteAllPolygonsDialog dialogRef={deleteDialog} onConfirm={() => handleDeleteZones(draftZones)} />
     </Box>
   );
 }

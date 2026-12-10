@@ -6,21 +6,30 @@ import type { MapObject } from './types';
 
 interface MapToolsProps {
   objects: MapObject[];
+  hasPolygons: boolean;
   onAddPolygon: () => void;
+  onDeletePolygon: () => void;
   onCancelPolygon: () => void;
   isDrawingPolygon: boolean;
+  polygonDeleteMessage: string;
 }
 
 function ActionSection({
   title,
   onAdd,
+  onDelete,
   onCancel,
   isDrawing = false,
+  deleteEnabled = false,
+  deleteMessage,
 }: {
   title: string;
   onAdd?: () => void;
+  onDelete?: () => void;
   onCancel?: () => void;
   isDrawing?: boolean;
+  deleteEnabled?: boolean;
+  deleteMessage?: string;
 }) {
   const instructionsId = useId();
   const isPolygon = title === 'Polygon';
@@ -39,7 +48,7 @@ function ActionSection({
         >
           Add
         </Button>
-        <Button type="button" disabled>Delete</Button>
+        <Button type="button" onClick={onDelete} disabled={!deleteEnabled} aria-label={`Delete ${title.toLowerCase()}`}>Delete</Button>
         <Button type="button" disabled>Save</Button>
         {isDrawing && (
           <Button type="button" onClick={onCancel} aria-describedby={instructionsId}>Cancel</Button>
@@ -52,11 +61,16 @@ function ActionSection({
             : 'Click Add in order to start draw a Polygon on the Map'}
         </Typography>
       )}
+      {isPolygon && (
+        <Typography role="status" variant="body2" color="text.secondary">
+          {deleteMessage}
+        </Typography>
+      )}
     </Box>
   );
 }
 
-export function MapTools({ objects, onAddPolygon, onCancelPolygon, isDrawingPolygon }: MapToolsProps): ReactElement {
+export function MapTools({ objects, hasPolygons, onAddPolygon, onDeletePolygon, onCancelPolygon, isDrawingPolygon, polygonDeleteMessage }: MapToolsProps): ReactElement {
   return (
     <Box
       component="aside"
@@ -75,7 +89,7 @@ export function MapTools({ objects, onAddPolygon, onCancelPolygon, isDrawingPoly
         Map tools
       </Typography>
       <Stack spacing={2} divider={<Divider />} sx={{ mt: 2 }}>
-        <ActionSection title="Polygon" onAdd={onAddPolygon} onCancel={onCancelPolygon} isDrawing={isDrawingPolygon} />
+        <ActionSection title="Polygon" onAdd={onAddPolygon} onDelete={onDeletePolygon} onCancel={onCancelPolygon} isDrawing={isDrawingPolygon} deleteEnabled={hasPolygons} deleteMessage={polygonDeleteMessage} />
         <ActionSection title="Object" />
         <Box component="section">
           <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
