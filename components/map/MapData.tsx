@@ -1,6 +1,6 @@
 import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { latLng } from 'leaflet';
-import type { MapObject } from './MapView';
+import type { MapObject } from './types';
 
 interface MapDataProps {
   objects: MapObject[];

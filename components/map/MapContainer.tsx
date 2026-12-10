@@ -2,11 +2,12 @@ import { Box } from '@mui/material';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet-draw/dist/leaflet.draw.css';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { FeatureGroup, MapContainer as LeafletMapContainer, TileLayer, useMap } from 'react-leaflet';
 import { EditControl } from 'react-leaflet-draw';
 import { MapObjectMarker } from './MapObjectMarker';
 import type { MapViewProps } from './MapView';
+import type { ManagedZone } from './types';
 import { ZonePolygon } from './ZonePolygon';
 
 const DEFAULT_TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -72,10 +73,12 @@ function PolygonDrawing({
 }
 
 type MapContainerProps = Omit<MapViewProps, 'zoom' | 'zones' | 'objects'> &
-  Required<Pick<MapViewProps, 'zoom' | 'zones' | 'objects'>> & {
+  Required<Pick<MapViewProps, 'zoom' | 'objects'>> & {
+    zones: ManagedZone[];
     polygonDrawRequest: number;
     polygonCancelRequest: number;
     onPolygonDrawingChange: (drawing: boolean) => void;
+    onPolygonCreated: (positions: L.LatLngExpression[]) => void;
   };
 
 export function MapContainer({
@@ -89,7 +92,30 @@ export function MapContainer({
   polygonDrawRequest,
   polygonCancelRequest,
   onPolygonDrawingChange,
+  onPolygonCreated,
 }: MapContainerProps) {
+  const featureGroup = useRef<L.FeatureGroup>(null);
+
+  const handleCreated = useCallback((event: L.DrawEvents.Created) => {
+    if (event.layerType !== 'polygon' || !(event.layer instanceof L.Polygon)) {
+      console.error('Unexpected layer created while drawing a polygon.', event);
+      return;
+    }
+
+    const [ring] = event.layer.getLatLngs();
+    if (!Array.isArray(ring) || ring.length < 3 || !ring.every((point) => point instanceof L.LatLng)) {
+      console.error('Unable to read the drawn polygon coordinates.', event);
+      return;
+    }
+    if (!featureGroup.current) {
+      console.error('Unable to transfer the drawn polygon: feature group is unavailable.');
+      return;
+    }
+
+    onPolygonCreated(ring.map((point) => [point.lat, point.lng]));
+    featureGroup.current.removeLayer(event.layer);
+  }, [onPolygonCreated]);
+
   return (
     <Box sx={{ overflow: 'hidden', borderRadius: 2 }}>
       <LeafletMapContainer
@@ -99,8 +125,8 @@ export function MapContainer({
         scrollWheelZoom
       >
         <TileLayer url={DEFAULT_TILE_URL} attribution={TILE_ATTRIBUTION} />
-        <FeatureGroup>
-          <EditControl position="topright" draw={DRAW_OPTIONS} edit={EDIT_OPTIONS} />
+        <FeatureGroup ref={featureGroup}>
+          <EditControl position="topright" draw={DRAW_OPTIONS} edit={EDIT_OPTIONS} onCreated={handleCreated} />
         </FeatureGroup>
         <PolygonDrawing
           request={polygonDrawRequest}
@@ -113,6 +139,7 @@ export function MapContainer({
             {...zone}
             selected={zone.id === selectedZoneId}
             onSelect={onZoneSelect}
+            isDraft={zone.source === 'draft'}
           />
         ))}
         {objects.map((object) => (

@@ -1,10 +1,50 @@
+import type { PathOptions } from 'leaflet';
 import { Polygon } from 'react-leaflet';
-import type { MapZone } from './MapView';
+import type { MapZone } from './types';
 
 type ZonePolygonProps = MapZone & {
   selected?: boolean;
   onSelect?: (id: string) => void;
+  isDraft?: boolean;
 };
+
+function getZonePathOptions({
+  color,
+  selected,
+  isDraft,
+}: {
+  color: string;
+  selected: boolean;
+  isDraft: boolean;
+}): PathOptions {
+  if (selected) {
+    return {
+      color: '#c2410c',
+      weight: 3,
+      opacity: 0.9,
+      fillColor: '#fb923c',
+      fillOpacity: 0.3,
+    };
+  }
+
+  if (isDraft) {
+    return {
+      color: '#1d4ed8',
+      weight: 4,
+      opacity: 0.5,
+      fillColor: '#3b82f6',
+      fillOpacity: 0.25,
+    };
+  }
+
+  return {
+    color,
+    weight: 2,
+    opacity: 0.9,
+    fillColor: color,
+    fillOpacity: 0.15,
+  };
+}
 
 export function ZonePolygon({
   id,
@@ -12,19 +52,14 @@ export function ZonePolygon({
   selected = false,
   color = '#2563eb',
   onSelect,
+  isDraft = false,
 }: ZonePolygonProps) {
-  const fillColor = selected ? '#fb923c' : color;
+  const pathOptions = getZonePathOptions({ color, selected, isDraft });
 
   return (
     <Polygon
       positions={positions}
-      pathOptions={{
-        color: selected ? '#c2410c' : color,
-        weight: selected ? 3 : 2,
-        opacity: 0.9,
-        fillColor,
-        fillOpacity: selected ? 0.3 : 0.15,
-      }}
+      pathOptions={pathOptions}
       eventHandlers={{
         click: () => onSelect?.(id),
       }}

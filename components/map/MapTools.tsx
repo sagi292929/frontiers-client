@@ -2,7 +2,7 @@ import { Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { useId } from 'react';
 import type { ReactElement } from 'react';
 import { MapData } from './MapData';
-import type { MapObject } from './MapView';
+import type { MapObject } from './types';
 
 interface MapToolsProps {
   objects: MapObject[];

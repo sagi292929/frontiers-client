@@ -3,7 +3,7 @@ import { Marker } from 'react-leaflet';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
-import type { MapObject } from './MapView';
+import type { MapObject } from './types';
 
 type MapObjectMarkerProps = MapObject & {
   onClick?: (id: string) => void;

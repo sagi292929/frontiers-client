@@ -1,21 +1,11 @@
 import { Box, Card } from '@mui/material';
 import type { LatLngExpression } from 'leaflet';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { MapContainer } from './MapContainer';
 import { MapTools } from './MapTools';
+import type { ManagedZone, MapObject, MapZone } from './types';
 
-export interface MapZone {
-  id: string;
-  positions: LatLngExpression[];
-  color?: string;
-}
-
-export interface MapObject {
-  id: string;
-  position: LatLngExpression;
-  type?: 'standard' | 'jeep';
-  title?: string;
-}
+const EMPTY_ZONES: MapZone[] = [];
 
 export interface MapViewProps {
   center: LatLngExpression;
@@ -30,7 +20,7 @@ export interface MapViewProps {
 export function MapView({
   center,
   zoom = 13,
-  zones = [],
+  zones = EMPTY_ZONES,
   objects = [],
   selectedZoneId,
   onZoneSelect,
@@ -39,6 +29,22 @@ export function MapView({
   const [polygonDrawRequest, setPolygonDrawRequest] = useState(0);
   const [polygonCancelRequest, setPolygonCancelRequest] = useState(0);
   const [isDrawingPolygon, setIsDrawingPolygon] = useState(false);
+  const [draftZones, setDraftZones] = useState<ManagedZone[]>(() =>
+    zones.map((zone) => ({ ...zone, source: 'server' })),
+  );
+  useEffect(() => {
+    setDraftZones((current) => [
+      ...zones.map((zone): ManagedZone => ({ ...zone, source: 'server' })),
+      ...current.filter((zone) => zone.source === 'draft'),
+    ]);
+  }, [zones]);
+
+  const handlePolygonCreated = useCallback((positions: LatLngExpression[]) => {
+    const id = `draft-${Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) =>
+      part.toString(16).padStart(8, '0'),
+    ).join('')}`;
+    setDraftZones((current) => [...current, { id, positions, source: 'draft' }]);
+  }, []);
 
   return (
     <Box
@@ -74,7 +80,7 @@ export function MapView({
           <MapContainer
             center={center}
             zoom={zoom}
-            zones={zones}
+            zones={draftZones}
             objects={objects}
             selectedZoneId={selectedZoneId}
             onZoneSelect={onZoneSelect}
@@ -82,6 +88,7 @@ export function MapView({
             polygonDrawRequest={polygonDrawRequest}
             polygonCancelRequest={polygonCancelRequest}
             onPolygonDrawingChange={setIsDrawingPolygon}
+            onPolygonCreated={handlePolygonCreated}
           />
           <MapTools
             objects={objects}
