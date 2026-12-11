@@ -22,9 +22,8 @@ async function pingServer(requestTimeoutMs: number, signal?: AbortSignal): Promi
   const abortFromCaller = () => controller.abort();
   signal?.addEventListener('abort', abortFromCaller, { once: true });
   try {
-    // no-cors: any response means the server is reachable, even without CORS headers.
-    await fetch(API_BASE_URL, { method: 'GET', mode: 'no-cors', signal: controller.signal });
-    return true;
+    const response = await fetch(`${API_BASE_URL}/health`, { method: 'GET', signal: controller.signal });
+    return response.ok;
   } catch {
     return false;
   } finally {
@@ -48,6 +47,9 @@ export async function waitForServer({
     if (await pingServer(Math.min(requestTimeoutMs, Math.max(deadline - Date.now(), 1)), signal)) {
       console.log(`[waitForServer] connected after ${attempt} attempt(s).`);
       return true;
+    }
+    if (signal?.aborted) {
+      break;
     }
     console.warn(`[waitForServer] attempt ${attempt} failed; retrying...`);
     await sleep(Math.min(retryDelayMs, Math.max(deadline - Date.now(), 0)), signal);

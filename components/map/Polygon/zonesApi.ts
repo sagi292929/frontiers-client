@@ -1,31 +1,22 @@
 import { latLng } from 'leaflet';
+import { API_BASE_URL } from '../../../src/config/api';
 import type { ManagedZone, MapZone } from './types';
 
-const MOCK_SERVER_ZONES: MapZone[] = [
-  {
-    id: 'zone-mock-1',
-    color: '#16a34a',
-    positions: [[32.09, 34.77], [32.09, 34.82], [32.05, 34.82], [32.05, 34.77]],
-  },
-  {
-    id: 'zone-mock-2',
-    color: '#dc2626',
-    positions: [[31.79, 35.19], [31.79, 35.24], [31.75, 35.25], [31.74, 35.2]],
-  },
-  {
-    id: 'zone-mock-3',
-    color: '#9333ea',
-    positions: [[32.83, 34.97], [32.84, 35.03], [32.8, 35.05], [32.78, 34.99], [32.79, 34.95]],
-  },
-];
+const ZONES_URL = `${API_BASE_URL}/api/zones`;
 
 export async function getZones(): Promise<MapZone[]> {
-  const request = { method: 'GET', url: '/api/zones' };
-  console.log('[getZones] request:', JSON.stringify(request, null, 2));
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  const response = { status: 200, body: { zones: MOCK_SERVER_ZONES } };
-  console.log('[getZones] response:', JSON.stringify(response, null, 2));
-  return response.body.zones.map((zone) => ({ ...zone, positions: [...zone.positions] }));
+  console.log('[getZones] request:', JSON.stringify({ method: 'GET', url: ZONES_URL }, null, 2));
+  const response = await fetch(ZONES_URL, { method: 'GET', headers: { Accept: 'application/json' } });
+  if (!response.ok) {
+    throw new Error(`getZones failed: ${response.status} ${response.statusText}`);
+  }
+  const data: unknown = await response.json();
+  console.log('[getZones] response:', JSON.stringify({ status: response.status, body: data }, null, 2));
+  const zones = Array.isArray(data) ? data : (data as { zones?: unknown } | null)?.zones;
+  if (!Array.isArray(zones)) {
+    throw new Error('getZones failed: unexpected response format.');
+  }
+  return zones as MapZone[];
 }
 
 export interface SaveZonesRequestBody {
