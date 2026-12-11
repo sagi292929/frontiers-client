@@ -1,45 +1,34 @@
 import { Box } from '@mui/material';
-import L from 'leaflet';
+import { latLngBounds } from 'leaflet';
+import type L from 'leaflet';
+import type { LatLngTuple } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet-draw/dist/leaflet.draw.css';
-import { useCallback, useEffect, useRef } from 'react';
-import { FeatureGroup, MapContainer as LeafletMapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet';
-import { EditControl } from 'react-leaflet-draw';
-import { MapObjectMarker } from './MapObjectMarker';
+import { useEffect, useRef } from 'react';
+import { MapContainer as LeafletMapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { MapObjectMarker } from './Marker/MapObjectMarker';
 import type { MapViewProps } from './MapView';
-import type { ManagedZone } from './types';
-import { ZonePolygon } from './ZonePolygon';
+import { PolygonDrawing } from './Polygon/PolygonDrawing';
+import { ZonePolygon } from './Polygon/ZonePolygon';
+import type { ManagedZone } from './Polygon/types';
 
 const DEFAULT_TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+const NO_SELECTION: string[] = [];
 const TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-const DRAW_OPTIONS = {
-  polygon: false,
-  rectangle: false,
-  circle: false,
-  circlemarker: false,
-  marker: false,
-  polyline: false,
-};
-const EDIT_OPTIONS = { edit: false, remove: false } as const;
-const POLYGON_OPTIONS = {
-  allowIntersection: false,
-  shapeOptions: { color: '#1d4ed8', fillColor: '#3b82f6', fillOpacity: 0.25 },
-};
-
 function MapSelectionClear({
   isDrawingPolygon,
-  selectedZoneId,
+  selectedZoneIds,
   onZoneDeselect,
 }: {
   isDrawingPolygon: boolean;
-  selectedZoneId?: string | null;
+  selectedZoneIds: string[];
   onZoneDeselect?: () => void;
 }) {
   useMapEvents({
     click: () => {
-      if (!isDrawingPolygon && selectedZoneId != null) {
+      if (!isDrawingPolygon && selectedZoneIds.length > 0) {
         onZoneDeselect?.();
       }
     },
@@ -47,46 +36,20 @@ function MapSelectionClear({
   return null;
 }
 
-function PolygonDrawing({
-  request,
-  cancelRequest,
-  onDrawingChange,
-}: {
-  request: number;
-  cancelRequest: number;
-  onDrawingChange: (drawing: boolean) => void;
-}) {
+function FitToServerZones({ zones }: { zones: ManagedZone[] }) {
   const map = useMap();
-  const drawing = useRef<L.Draw.Polygon | null>(null);
+  const fitted = useRef(false);
 
   useEffect(() => {
-    // The Leaflet Draw typings incorrectly require static Map methods on the map instance.
-    const handler = new L.Draw.Polygon(map as L.DrawMap, POLYGON_OPTIONS);
-    const onStart = () => onDrawingChange(true);
-    const onStop = () => onDrawingChange(false);
-    map.on(L.Draw.Event.DRAWSTART, onStart);
-    map.on(L.Draw.Event.DRAWSTOP, onStop);
-    drawing.current = handler;
-    return () => {
-      map.off(L.Draw.Event.DRAWSTART, onStart);
-      map.off(L.Draw.Event.DRAWSTOP, onStop);
-      handler.disable();
-      drawing.current = null;
-    };
-  }, [map, onDrawingChange]);
-
-  useEffect(() => {
-    if (request > 0) {
-      drawing.current?.enable();
-      map.getContainer().focus();
+    const serverZones = zones.filter((zone) => zone.source === 'server');
+    if (fitted.current || serverZones.length === 0) {
+      return;
     }
-  }, [map, request]);
-
-  useEffect(() => {
-    if (cancelRequest > 0) {
-      drawing.current?.disable();
-    }
-  }, [cancelRequest]);
+    fitted.current = true;
+    map.fitBounds(latLngBounds(serverZones.flatMap((zone) => zone.positions as LatLngTuple[])), {
+      padding: [32, 32],
+    });
+  }, [map, zones]);
 
   return null;
 }
@@ -106,7 +69,7 @@ export function MapContainer({
   zoom,
   zones,
   objects,
-  selectedZoneId,
+  selectedZoneIds = NO_SELECTION,
   onZoneSelect,
   onZoneDeselect,
   onObjectClick,
@@ -116,28 +79,6 @@ export function MapContainer({
   onPolygonDrawingChange,
   onPolygonCreated,
 }: MapContainerProps) {
-  const featureGroup = useRef<L.FeatureGroup>(null);
-
-  const handleCreated = useCallback((event: L.DrawEvents.Created) => {
-    if (event.layerType !== 'polygon' || !(event.layer instanceof L.Polygon)) {
-      console.error('Unexpected layer created while drawing a polygon.', event);
-      return;
-    }
-
-    const [ring] = event.layer.getLatLngs();
-    if (!Array.isArray(ring) || ring.length < 3 || !ring.every((point) => point instanceof L.LatLng)) {
-      console.error('Unable to read the drawn polygon coordinates.', event);
-      return;
-    }
-    if (!featureGroup.current) {
-      console.error('Unable to transfer the drawn polygon: feature group is unavailable.');
-      return;
-    }
-
-    onPolygonCreated(ring.map((point) => [point.lat, point.lng]));
-    featureGroup.current.removeLayer(event.layer);
-  }, [onPolygonCreated]);
-
   return (
     <Box sx={{ overflow: 'hidden', borderRadius: 2 }}>
       <LeafletMapContainer
@@ -149,22 +90,21 @@ export function MapContainer({
         <TileLayer url={DEFAULT_TILE_URL} attribution={TILE_ATTRIBUTION} />
         <MapSelectionClear
           isDrawingPolygon={isDrawingPolygon}
-          selectedZoneId={selectedZoneId}
+          selectedZoneIds={selectedZoneIds}
           onZoneDeselect={onZoneDeselect}
         />
-        <FeatureGroup ref={featureGroup}>
-          <EditControl position="topright" draw={DRAW_OPTIONS} edit={EDIT_OPTIONS} onCreated={handleCreated} />
-        </FeatureGroup>
+        <FitToServerZones zones={zones} />
         <PolygonDrawing
           request={polygonDrawRequest}
           cancelRequest={polygonCancelRequest}
           onDrawingChange={onPolygonDrawingChange}
+          onCreated={onPolygonCreated}
         />
         {zones.map((zone) => (
           <ZonePolygon
             key={zone.id}
             {...zone}
-            selected={zone.id === selectedZoneId}
+            selected={selectedZoneIds.includes(zone.id)}
             onSelect={isDrawingPolygon ? undefined : onZoneSelect}
             isDraft={zone.source === 'draft'}
           />

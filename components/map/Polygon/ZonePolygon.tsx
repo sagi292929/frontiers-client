@@ -5,7 +5,7 @@ import type { MapZone } from './types';
 
 type ZonePolygonProps = MapZone & {
   selected?: boolean;
-  onSelect?: (id: string) => void;
+  onSelect?: (id: string, additive: boolean) => void;
   isDraft?: boolean;
 };
 
@@ -65,7 +65,7 @@ export function ZonePolygon({
         click: (event) => {
           if (onSelect) {
             DomEvent.stopPropagation(event);
-            onSelect(id);
+            onSelect(id, event.originalEvent.ctrlKey || event.originalEvent.metaKey);
           }
         },
       }}

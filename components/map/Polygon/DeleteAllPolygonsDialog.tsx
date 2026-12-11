@@ -39,7 +39,7 @@ export function DeleteAllPolygonsDialog({ dialogRef, onConfirm }: DeleteAllPolyg
         No polygon selected for deletion. Delete All?
       </Typography>
       <Typography id={descriptionId} sx={{ mt: 1 }}>
-        Draft polygons will be removed. Server polygons cannot be deleted until server deletion is available.
+        Draft polygons will be removed. Server polygon deletion is simulated and will not persist.
       </Typography>
       <Box component="form" method="dialog" sx={{ mt: 2 }}>
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
