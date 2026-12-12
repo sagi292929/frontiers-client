@@ -1,6 +1,7 @@
 import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { latLng } from 'leaflet';
 import type { MapObject } from './Marker/types';
+import { getMarkerSymbol, STANDARD_SYMBOL_FILE_ID } from './Marker/markerSymbols';
 
 interface MapDataProps {
   objects: MapObject[];
@@ -31,7 +32,9 @@ export function MapData({ objects }: MapDataProps) {
             const position = latLng(object.position);
             return (
               <TableRow key={object.id}>
-                <TableCell component="th" scope="row" sx={{ overflowWrap: 'anywhere' }}>{object.title ?? object.id}</TableCell>
+                <TableCell component="th" scope="row" sx={{ overflowWrap: 'anywhere' }}>
+                  {object.title ?? getMarkerSymbol(object.file_id ?? STANDARD_SYMBOL_FILE_ID).label}
+                </TableCell>
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{position.lat.toFixed(5)}</TableCell>
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{position.lng.toFixed(5)}</TableCell>
               </TableRow>

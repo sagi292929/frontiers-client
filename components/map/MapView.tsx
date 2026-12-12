@@ -1,14 +1,13 @@
 import { Box, Card } from '@mui/material';
 import type { LatLngExpression } from 'leaflet';
-import { useCallback, useRef, useState } from 'react';
 import { DeleteAllPolygonsDialog } from './Polygon/DeleteAllPolygonsDialog';
 import { MapContainer } from './MapContainer';
 import { MapTools } from './MapTools';
 import { usePolygons } from './Polygon/usePolygons';
 import type { MapZone } from './Polygon/types';
 import type { MapObject } from './Marker/types';
-import type { MarkerSymbol } from './Marker/markerSymbols';
 import { DeleteAllMarkersDialog } from './Marker/DeleteAllMarkersDialog';
+import { useMarkers } from './Marker/useMarkers';
 
 const EMPTY_ZONES: MapZone[] = [];
 
@@ -35,15 +34,6 @@ export function MapView({
   onServerZonesDeleted,
   onObjectClick,
 }: MapViewProps) {
-  const [draftObjects, setDraftObjects] = useState<MapObject[]>([]);
-  const [isPlacingMarker, setIsPlacingMarker] = useState(false);
-  const [isSelectingMarker, setIsSelectingMarker] = useState(false);
-  const [selectedMarkerSymbol, setSelectedMarkerSymbol] = useState<MarkerSymbol | null>(null);
-  const [selectedMarkerId, setSelectedMarkerId] = useState<string | null>(null);
-  const [hiddenObjectIds, setHiddenObjectIds] = useState<Set<string>>(() => new Set());
-  const markerDeleteDialog = useRef<HTMLDialogElement>(null);
-  const allObjects = [...objects.filter((object) => !hiddenObjectIds.has(object.id)), ...draftObjects];
-  const selectedMarker = allObjects.find((object) => object.id === selectedMarkerId);
   const {
     managedZones,
     activeSelectedZoneIds,
@@ -55,58 +45,32 @@ export function MapView({
     hasDraftZones,
     polygonDeleteMessage,
     deleteDialog,
-    handleSavePolygons,
+    handleSaveZones,
     setIsDrawingPolygon,
-    handlePolygonCreated,
+    handleZoneCreated,
     handleZoneSelect,
     handleZoneDeselect,
-    handleDeletePolygon,
+    handleDeleteZone,
     handleDeleteAllPolygons,
     handleAddPolygon,
     handleCancelPolygon,
   } = usePolygons({ zones, selectedZoneIds, onZoneSelect, onZoneDeselect, onServerZonesDeleted });
 
-  const handleMarkerPlaced = useCallback((position: LatLngExpression) => {
-    if (!selectedMarkerSymbol) {
-      console.error('Unable to place marker: no symbol is selected.');
-      return;
-    }
-    const id = `draft-${Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) =>
-      part.toString(16).padStart(8, '0'),
-    ).join('')}`;
-    setDraftObjects((current) => [...current, { id, position, symbol: selectedMarkerSymbol, title: selectedMarkerSymbol.label }]);
-    setIsPlacingMarker(false);
-    setSelectedMarkerSymbol(null);
-  }, [selectedMarkerSymbol]);
-  const handleCancelMarker = useCallback(() => {
-    setIsSelectingMarker(false);
-    setIsPlacingMarker(false);
-    setSelectedMarkerSymbol(null);
-  }, []);
-  const handleSelectMarker = useCallback((symbol: MarkerSymbol) => {
-    setSelectedMarkerSymbol(symbol);
-    setIsSelectingMarker(false);
-    setIsPlacingMarker(true);
-  }, []);
-  const handleMarkerClick = useCallback((id: string) => {
-    if (isDrawingPolygon) {
-      return;
-    }
-    setSelectedMarkerId(id);
-    onObjectClick?.(id);
-  }, [isDrawingPolygon, onObjectClick]);
-  const removeMarkers = (ids: Set<string>) => {
-    setHiddenObjectIds((current) => new Set([...current, ...objects.filter((object) => ids.has(object.id)).map((object) => object.id)]));
-    setDraftObjects((current) => current.filter((object) => !ids.has(object.id)));
-    setSelectedMarkerId(null);
-  };
-  const handleDeleteMarker = () => {
-    if (selectedMarker) {
-      removeMarkers(new Set([selectedMarker.id]));
-    } else {
-      markerDeleteDialog.current?.showModal();
-    }
-  };
+  const {
+    allObjects,
+    isPlacingMarker,
+    isSelectingMarker,
+    selectedMarkerId,
+    markerDeleteDialog,
+    handleMarkerCreated,
+    handleCancelMarker,
+    handleSelectSymbol,
+    handleMarkerSelect,
+    handleDeleteMarker,
+    handleAddMarker,
+    handleMarkerDeselect,
+    handleDeleteAllMarkers,
+  } = useMarkers({ objects, isDrawingPolygon, onObjectClick });
 
   return (
     <Box
@@ -149,29 +113,29 @@ export function MapView({
             onZoneDeselect={handleZoneDeselect}
             isDrawingPolygon={isDrawingPolygon}
             isPlacingMarker={isPlacingMarker}
-            onMarkerPlaced={handleMarkerPlaced}
+            onMarkerPlaced={handleMarkerCreated}
             onCancelMarker={handleCancelMarker}
-            onObjectClick={handleMarkerClick}
-            selectedMarkerId={selectedMarker?.id ?? null}
-            onMarkerDeselect={() => setSelectedMarkerId(null)}
+            onObjectClick={handleMarkerSelect}
+            selectedMarkerId={selectedMarkerId}
+            onMarkerDeselect={handleMarkerDeselect}
             polygonDrawRequest={polygonDrawRequest}
             polygonCancelRequest={polygonCancelRequest}
             onPolygonDrawingChange={setIsDrawingPolygon}
-            onPolygonCreated={handlePolygonCreated}
+            onPolygonCreated={handleZoneCreated}
           />
           <MapTools
             objects={allObjects}
             hasZones={managedZones.length > 0}
             onAddPolygon={handleAddPolygon}
-            onDeletePolygon={handleDeletePolygon}
-            onSavePolygon={() => { void handleSavePolygons(); }}
+            onDeletePolygon={handleDeleteZone}
+            onSavePolygon={() => { void handleSaveZones(); }}
             onCancelPolygon={handleCancelPolygon}
             hasDraftZones={hasDraftZones}
             isDrawingPolygon={isDrawingPolygon}
             isPlacingMarker={isPlacingMarker}
             isSelectingMarker={isSelectingMarker}
-            onAddMarker={() => setIsSelectingMarker(true)}
-            onSelectMarker={handleSelectMarker}
+            onAddMarker={handleAddMarker}
+            onSelectMarker={handleSelectSymbol}
             onCancelMarker={handleCancelMarker}
             onDeleteMarker={handleDeleteMarker}
             isDeletingPolygons={isDeletingPolygons}
@@ -181,7 +145,7 @@ export function MapView({
         </Box>
       </Card>
       <DeleteAllPolygonsDialog dialogRef={deleteDialog} onConfirm={handleDeleteAllPolygons} />
-      <DeleteAllMarkersDialog dialogRef={markerDeleteDialog} onConfirm={() => removeMarkers(new Set(allObjects.map((object) => object.id)))} />
+      <DeleteAllMarkersDialog dialogRef={markerDeleteDialog} onConfirm={handleDeleteAllMarkers} />
     </Box>
   );
 }

@@ -1,10 +1,11 @@
 import type { LatLngExpression } from 'leaflet';
-import type { MarkerSymbol } from './markerSymbols';
 
 export interface MapObject {
   id: string;
   position: LatLngExpression;
-  type?: 'standard' | 'jeep';
+  isStandard?: boolean;
   title?: string;
-  symbol?: MarkerSymbol;
+  file_id?: number;
 }
+
+export type ManagedObject = MapObject & { source: 'server' | 'draft' };

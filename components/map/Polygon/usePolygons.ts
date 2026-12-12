@@ -69,13 +69,12 @@ export function usePolygons({ zones, selectedZoneIds, onZoneSelect, onZoneDesele
     ]);
   }, [zones, fetchedZones]);
 
-  const handlePolygonCreated = useCallback((positions: LatLngExpression[]) => {
+  const handleZoneCreated = useCallback((positions: LatLngExpression[]) => {
     const id = `draft-${Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) =>
       part.toString(16).padStart(8, '0'),
     ).join('')}`;
     setManagedZones((current) => [...current, { id, positions, source: 'draft' }]);
   }, []);
-
   const handleZoneSelect = useCallback((id: string, additive: boolean) => {
     if (selectedZoneIds === undefined) {
       const current = activeSelectionRef.current;
@@ -87,7 +86,6 @@ export function usePolygons({ zones, selectedZoneIds, onZoneSelect, onZoneDesele
     }
     onZoneSelect?.(id, additive);
   }, [onZoneSelect, selectedZoneIds]);
-
   const handleZoneDeselect = useCallback(() => {
     if (selectedZoneIds === undefined) {
       activeSelectionRef.current = NO_SELECTION;
@@ -112,7 +110,6 @@ export function usePolygons({ zones, selectedZoneIds, onZoneSelect, onZoneDesele
   };
   const onServerZonesDeletedRef = useRef(onServerZonesDeleted);
   onServerZonesDeletedRef.current = onServerZonesDeleted;
-
   const handleDeleteZones = async (zonesToDelete: ManagedZone[]) => {
     if (deletingRef.current) {
       return;
@@ -151,8 +148,7 @@ export function usePolygons({ zones, selectedZoneIds, onZoneSelect, onZoneDesele
       onServerZonesDeletedRef.current?.([...serverIds]);
     }
   };
-
-  const handleSavePolygons = async () => {
+  const handleSaveZones = async () => {
     const drafts = managedZones.filter((zone) => zone.source === 'draft');
     if (savingRef.current || deletingRef.current || drafts.length === 0) {
       return;
@@ -178,8 +174,7 @@ export function usePolygons({ zones, selectedZoneIds, onZoneSelect, onZoneDesele
     removeFromSelection(draftIds);
     setPolygonDeleteMessage('Polygons saved successfully.');
   };
-
-  const handleDeletePolygon = () => {
+  const handleDeleteZone = () => {
     if (deletingRef.current) {
       return;
     }
@@ -209,12 +204,12 @@ export function usePolygons({ zones, selectedZoneIds, onZoneSelect, onZoneDesele
     hasDraftZones: managedZones.some((zone) => zone.source === 'draft'),
     polygonDeleteMessage,
     deleteDialog,
-    handleSavePolygons,
+    handleSaveZones,
     setIsDrawingPolygon,
-    handlePolygonCreated,
+    handleZoneCreated,
     handleZoneSelect,
     handleZoneDeselect,
-    handleDeletePolygon,
+    handleDeleteZone,
     handleDeleteAllPolygons: () => { void handleDeleteZones(managedZones); },
     handleAddPolygon: () => setPolygonDrawRequest((request) => request + 1),
     handleCancelPolygon: () => setPolygonCancelRequest((request) => request + 1),

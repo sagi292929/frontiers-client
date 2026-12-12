@@ -4,7 +4,6 @@ import { useId } from 'react';
 import { MapData } from './MapData';
 import { PolygonTools } from './Polygon/PolygonTools';
 import { MarkerIconSelector } from './Marker/MarkerIconSelector';
-import type { MarkerSymbol } from './Marker/markerSymbols';
 import type { MapObject } from './Marker/types';
 
 interface MapToolsProps {
@@ -22,7 +21,7 @@ interface MapToolsProps {
   isPlacingMarker: boolean;
   isSelectingMarker: boolean;
   onAddMarker: () => void;
-  onSelectMarker: (symbol: MarkerSymbol) => void;
+  onSelectMarker: (fileId: number) => void;
   onCancelMarker: () => void;
   onDeleteMarker: () => void;
 }

@@ -6,7 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import 'leaflet-draw/dist/leaflet.draw.css';
 import { useEffect, useRef } from 'react';
 import { MapContainer as LeafletMapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet';
-import { MapObjectMarker } from './Marker/MapObjectMarker';
+import { ObjectMarker } from './Marker/ObjectMarker';
 import type { MapViewProps } from './MapView';
 import { PolygonDrawing } from './Polygon/PolygonDrawing';
 import { ZonePolygon } from './Polygon/ZonePolygon';
@@ -172,7 +172,7 @@ export function MapContainer({
           />
         ))}
         {objects.map((object) => (
-          <MapObjectMarker
+          <ObjectMarker
             key={object.id}
             {...object}
             onClick={onObjectClick}

@@ -50,7 +50,7 @@ behavior; Add is also disabled while placing a marker.
 
 `FeatureGroup` and `EditControl` receive the Leaflet Draw creation event. On
 completion, `PolygonDrawing` validates the first ring, sends its coordinates to
-`handlePolygonCreated`, and removes the temporary Leaflet layer from the
+`handleZoneCreated`, and removes the temporary Leaflet layer from the
 `FeatureGroup`. The hook assigns a `draft-` ID and adds the polygon to
 `managedZones`, which renders it. Drafts are held in client state, not retained
 in the `FeatureGroup`, and are lost on refresh unless saved.
@@ -69,7 +69,7 @@ Clicking the map clears selection when not drawing or placing a marker.
 ## Delete
 
 The Delete button is enabled when at least one zone exists and neither save nor
-delete is in progress. `handleDeletePolygon` identifies the selected zones;
+delete is in progress. `handleDeleteZone` identifies the selected zones;
 `handleDeleteZones` separates server zones from drafts. The server IDs are sent
 together in one DELETE request. Drafts require no server request.
 

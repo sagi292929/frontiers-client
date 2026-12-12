@@ -1,10 +1,9 @@
 import { Box, Button, Paper, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useId } from 'react';
 import { markerSymbols } from './markerSymbols';
-import type { MarkerSymbol } from './markerSymbols';
 
 interface MarkerIconSelectorProps {
-  onSelect: (symbol: MarkerSymbol) => void;
+  onSelect: (fileId: number) => void;
   onCancel: () => void;
 }
 
@@ -22,16 +21,15 @@ export function MarkerIconSelector({ onSelect, onCancel }: MarkerIconSelectorPro
             exclusive
             value={null}
             aria-labelledby={labelId}
-            onChange={(_, id: string | null) => {
-              const symbol = markerSymbols.find((item) => item.id === id);
-              if (symbol) {
-                onSelect(symbol);
+            onChange={(_, fileId: number | null) => {
+              if (fileId !== null) {
+                onSelect(fileId);
               }
             }}
             sx={{ display: 'flex', width: 'max-content', gap: 1, pb: 1 }}
           >
             {markerSymbols.map((symbol) => (
-              <ToggleButton key={symbol.id} value={symbol.id} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, flex: '0 0 90px', color: '#111', borderColor: '#777' }}>
+              <ToggleButton key={symbol.file_id} value={symbol.file_id} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, flex: '0 0 90px', color: '#111', borderColor: '#777' }}>
                 <Box component="img" src={symbol.url} alt="" sx={{ width: 40, height: 40, objectFit: 'contain' }} />
                 <Typography component="span" variant="caption" sx={{ textTransform: 'none', overflowWrap: 'anywhere' }}>
                   {symbol.label}
