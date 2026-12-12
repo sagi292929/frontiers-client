@@ -58,6 +58,10 @@ export function MapView({
 
   const {
     allObjects,
+    hasDraftMarkers,
+    isSavingMarkers,
+    isDeletingMarkers,
+    markerSaveMessage,
     isPlacingMarker,
     isSelectingMarker,
     selectedMarkerId,
@@ -67,6 +71,7 @@ export function MapView({
     handleSelectSymbol,
     handleMarkerSelect,
     handleDeleteMarker,
+    handleSaveMarkers,
     handleAddMarker,
     handleMarkerDeselect,
     handleDeleteAllMarkers,
@@ -138,6 +143,11 @@ export function MapView({
             onSelectMarker={handleSelectSymbol}
             onCancelMarker={handleCancelMarker}
             onDeleteMarker={handleDeleteMarker}
+            onSaveMarker={() => { void handleSaveMarkers(); }}
+            hasDraftMarkers={hasDraftMarkers}
+            isSavingMarkers={isSavingMarkers}
+            isDeletingMarkers={isDeletingMarkers}
+            markerSaveMessage={markerSaveMessage}
             isDeletingPolygons={isDeletingPolygons}
             isSavingPolygons={isSavingPolygons}
             polygonDeleteMessage={polygonDeleteMessage}

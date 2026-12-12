@@ -23,9 +23,14 @@ interface MapToolsProps {
   onSelectMarker: (fileId: number) => void;
   onCancelMarker: () => void;
   onDeleteMarker: () => void;
+  onSaveMarker: () => void;
+  hasDraftMarkers: boolean;
+  isSavingMarkers: boolean;
+  isDeletingMarkers: boolean;
+  markerSaveMessage: string;
 }
 
-export function MapTools({ objects, hasZones, onAddPolygon, onDeletePolygon, onSavePolygon, onCancelPolygon, hasDraftZones, isDrawingPolygon, isDeletingPolygons, isSavingPolygons, polygonDeleteMessage, isPlacingMarker, isSelectingMarker, onAddMarker, onSelectMarker, onCancelMarker, onDeleteMarker }: MapToolsProps): ReactElement {
+export function MapTools({ objects, hasZones, onAddPolygon, onDeletePolygon, onSavePolygon, onCancelPolygon, hasDraftZones, isDrawingPolygon, isDeletingPolygons, isSavingPolygons, polygonDeleteMessage, isPlacingMarker, isSelectingMarker, onAddMarker, onSelectMarker, onCancelMarker, onDeleteMarker, onSaveMarker, hasDraftMarkers, isSavingMarkers, isDeletingMarkers, markerSaveMessage }: MapToolsProps): ReactElement {
   return (
     <Box
       component="aside"
@@ -46,7 +51,7 @@ export function MapTools({ objects, hasZones, onAddPolygon, onDeletePolygon, onS
       </Typography>
       <Stack spacing={2} divider={<Divider />} sx={{ mt: 2 }}>
         <PolygonTools hasZones={hasZones} onAdd={onAddPolygon} onDelete={onDeletePolygon} onSave={onSavePolygon} onCancel={onCancelPolygon} hasDrafts={hasDraftZones} isDrawing={isDrawingPolygon} isDeleting={isDeletingPolygons} isSaving={isSavingPolygons} deleteMessage={polygonDeleteMessage} isPlacingMarker={isPlacingMarker || isSelectingMarker} />
-        <MarkerTools hasMarkers={objects.length > 0} onAdd={onAddMarker} onDelete={onDeleteMarker} onSelectSymbol={onSelectMarker} onCancel={onCancelMarker} isPlacing={isPlacingMarker} isSelecting={isSelectingMarker} isDrawingPolygon={isDrawingPolygon} />
+        <MarkerTools hasMarkers={objects.length > 0} onAdd={onAddMarker} onDelete={onDeleteMarker} onSave={onSaveMarker} hasDrafts={hasDraftMarkers} isSaving={isSavingMarkers} isDeleting={isDeletingMarkers} saveMessage={markerSaveMessage} onSelectSymbol={onSelectMarker} onCancel={onCancelMarker} isPlacing={isPlacingMarker} isSelecting={isSelectingMarker} isDrawingPolygon={isDrawingPolygon} />
         <Box component="section">
           <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
             Map Data

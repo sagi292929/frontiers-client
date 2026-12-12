@@ -39,7 +39,7 @@ export function DeleteAllMarkersDialog({ dialogRef, onConfirm }: DeleteAllMarker
         No marker selected for deletion. Delete All?
       </Typography>
       <Typography id={descriptionId} sx={{ mt: 1 }}>
-        Markers will be removed from this map only. This does not delete them from the server.
+        Saved markers will be deleted from the server. Unsaved markers will be discarded.
       </Typography>
       <Box component="form" method="dialog" sx={{ mt: 2 }}>
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
