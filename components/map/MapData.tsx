@@ -13,7 +13,12 @@ export function MapData({ objects }: MapDataProps) {
 
   return (
     <TableContainer role="region" aria-label="Scrollable map objects" tabIndex={0} sx={{ maxHeight: 320 }}>
-      <Table size="small" stickyHeader aria-label="Map object data">
+      <Table
+        size="small"
+        stickyHeader
+        aria-label="Map object data"
+        sx={{ '& .MuiTableCell-root': { px: 0.5 } }}
+      >
         <TableHead>
           <TableRow>
             <TableCell scope="col">Object</TableCell>
@@ -26,9 +31,9 @@ export function MapData({ objects }: MapDataProps) {
             const position = latLng(object.position);
             return (
               <TableRow key={object.id}>
-                <TableCell component="th" scope="row">{object.title ?? object.id}</TableCell>
-                <TableCell align="right">{position.lat.toFixed(5)}</TableCell>
-                <TableCell align="right">{position.lng.toFixed(5)}</TableCell>
+                <TableCell component="th" scope="row" sx={{ overflowWrap: 'anywhere' }}>{object.title ?? object.id}</TableCell>
+                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{position.lat.toFixed(5)}</TableCell>
+                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{position.lng.toFixed(5)}</TableCell>
               </TableRow>
             );
           })}

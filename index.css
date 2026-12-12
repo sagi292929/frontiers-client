@@ -22,3 +22,12 @@ body {
   min-height: 100vh;
   padding: clamp(1.5rem, 5vw, 4rem);
 }
+
+.leaflet-container.placing-marker .leaflet-interactive {
+  pointer-events: none;
+}
+
+.leaflet-marker-icon.marker-selected {
+  outline: 3px solid #fb923c;
+  outline-offset: 3px;
+}

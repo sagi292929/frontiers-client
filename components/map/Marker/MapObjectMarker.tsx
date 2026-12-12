@@ -3,10 +3,12 @@ import { Marker } from 'react-leaflet';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
+import { useEffect, useMemo, useRef } from 'react';
 import type { MapObject } from './types';
 
 type MapObjectMarkerProps = MapObject & {
   onClick?: (id: string) => void;
+  selected?: boolean;
 };
 
 const STANDARD_PIN = L.icon({
@@ -34,18 +36,34 @@ const JEEP_SYMBOL = L.divIcon({
   iconAnchor: [20, 20],
 });
 
-export function MapObjectMarker({ id, position, type = 'standard', title, onClick }: MapObjectMarkerProps) {
+export function MapObjectMarker({ id, position, type = 'standard', title, symbol, onClick, selected = false }: MapObjectMarkerProps) {
   const label = title ?? id;
+  const markerRef = useRef<L.Marker>(null);
+  const icon = useMemo(() => symbol
+    ? L.icon({ iconUrl: symbol.url, iconSize: [40, 40], iconAnchor: [20, 40] })
+    : type === 'jeep' ? JEEP_SYMBOL : STANDARD_PIN, [symbol, type]);
+
+  useEffect(() => {
+    const element = markerRef.current?.getElement();
+    if (element) {
+      element.classList.toggle('marker-selected', selected);
+      element.setAttribute('aria-label', selected ? `${label}, selected` : label);
+    }
+  }, [icon, label, selected]);
 
   return (
     <Marker
+      ref={markerRef}
       position={position}
-      icon={type === 'jeep' ? JEEP_SYMBOL : STANDARD_PIN}
+      icon={icon}
       title={label}
       alt={label}
       keyboard
       eventHandlers={{
-        click: () => onClick?.(id),
+        click: (event) => {
+          L.DomEvent.stopPropagation(event);
+          onClick?.(id);
+        },
       }}
     />
   );

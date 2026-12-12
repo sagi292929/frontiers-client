@@ -19,20 +19,69 @@ const TILE_ATTRIBUTION =
 
 function MapSelectionClear({
   isDrawingPolygon,
+  isPlacingMarker,
   selectedZoneIds,
+  onMarkerDeselect,
   onZoneDeselect,
 }: {
   isDrawingPolygon: boolean;
+  isPlacingMarker: boolean;
   selectedZoneIds: string[];
+  onMarkerDeselect: () => void;
   onZoneDeselect?: () => void;
 }) {
   useMapEvents({
     click: () => {
-      if (!isDrawingPolygon && selectedZoneIds.length > 0) {
+      if (!isDrawingPolygon && !isPlacingMarker && selectedZoneIds.length > 0) {
         onZoneDeselect?.();
+      }
+      if (!isDrawingPolygon && !isPlacingMarker) {
+        onMarkerDeselect();
       }
     },
   });
+  return null;
+}
+
+function MarkerPlacement({ active, onPlaced, onCancel }: {
+  active: boolean;
+  onPlaced: (position: L.LatLngExpression) => void;
+  onCancel: () => void;
+}) {
+  const map = useMapEvents({
+    click: (event) => {
+      if (active) {
+        onPlaced([event.latlng.lat, event.latlng.lng]);
+      }
+    },
+  });
+
+  useEffect(() => {
+    if (!active) {
+      return;
+    }
+    const container = map.getContainer();
+    const previousCursor = container.style.cursor;
+    container.classList.add('placing-marker');
+    container.style.cursor = 'crosshair';
+    container.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onCancel();
+      } else if (event.key === 'Enter' && event.target === container) {
+        event.preventDefault();
+        const center = map.getCenter();
+        onPlaced([center.lat, center.lng]);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      container.style.cursor = previousCursor;
+      container.classList.remove('placing-marker');
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [active, map, onCancel, onPlaced]);
+
   return null;
 }
 
@@ -60,6 +109,11 @@ type MapContainerProps = Omit<MapViewProps, 'zoom' | 'zones' | 'objects'> &
     polygonDrawRequest: number;
     polygonCancelRequest: number;
     isDrawingPolygon: boolean;
+    isPlacingMarker: boolean;
+    onMarkerPlaced: (position: L.LatLngExpression) => void;
+    onCancelMarker: () => void;
+    selectedMarkerId: string | null;
+    onMarkerDeselect: () => void;
     onPolygonDrawingChange: (drawing: boolean) => void;
     onPolygonCreated: (positions: L.LatLngExpression[]) => void;
   };
@@ -76,6 +130,11 @@ export function MapContainer({
   polygonDrawRequest,
   polygonCancelRequest,
   isDrawingPolygon,
+  isPlacingMarker,
+  onMarkerPlaced,
+  onCancelMarker,
+  selectedMarkerId,
+  onMarkerDeselect,
   onPolygonDrawingChange,
   onPolygonCreated,
 }: MapContainerProps) {
@@ -90,10 +149,13 @@ export function MapContainer({
         <TileLayer url={DEFAULT_TILE_URL} attribution={TILE_ATTRIBUTION} />
         <MapSelectionClear
           isDrawingPolygon={isDrawingPolygon}
+          isPlacingMarker={isPlacingMarker}
           selectedZoneIds={selectedZoneIds}
           onZoneDeselect={onZoneDeselect}
+          onMarkerDeselect={onMarkerDeselect}
         />
         <FitToServerZones zones={zones} />
+        <MarkerPlacement active={isPlacingMarker} onPlaced={onMarkerPlaced} onCancel={onCancelMarker} />
         <PolygonDrawing
           request={polygonDrawRequest}
           cancelRequest={polygonCancelRequest}
@@ -114,6 +176,7 @@ export function MapContainer({
             key={object.id}
             {...object}
             onClick={onObjectClick}
+            selected={selectedMarkerId === object.id}
           />
         ))}
       </LeafletMapContainer>
