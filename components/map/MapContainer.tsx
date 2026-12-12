@@ -1,13 +1,12 @@
 import { Box } from '@mui/material';
-import { latLngBounds } from 'leaflet';
 import type L from 'leaflet';
-import type { LatLngTuple } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet-draw/dist/leaflet.draw.css';
-import { useEffect, useRef } from 'react';
-import { MapContainer as LeafletMapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer as LeafletMapContainer, TileLayer, useMapEvents } from 'react-leaflet';
 import { ObjectMarker } from './Marker/ObjectMarker';
+import { MarkerPlacement } from './Marker/MarkerPlacement';
 import type { MapViewProps } from './MapView';
+import { FitToServerZones } from './Polygon/FitToServerZones';
 import { PolygonDrawing } from './Polygon/PolygonDrawing';
 import { ZonePolygon } from './Polygon/ZonePolygon';
 import type { ManagedZone } from './Polygon/types';
@@ -40,66 +39,6 @@ function MapSelectionClear({
       }
     },
   });
-  return null;
-}
-
-function MarkerPlacement({ active, onPlaced, onCancel }: {
-  active: boolean;
-  onPlaced: (position: L.LatLngExpression) => void;
-  onCancel: () => void;
-}) {
-  const map = useMapEvents({
-    click: (event) => {
-      if (active) {
-        onPlaced([event.latlng.lat, event.latlng.lng]);
-      }
-    },
-  });
-
-  useEffect(() => {
-    if (!active) {
-      return;
-    }
-    const container = map.getContainer();
-    const previousCursor = container.style.cursor;
-    container.classList.add('placing-marker');
-    container.style.cursor = 'crosshair';
-    container.focus();
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onCancel();
-      } else if (event.key === 'Enter' && event.target === container) {
-        event.preventDefault();
-        const center = map.getCenter();
-        onPlaced([center.lat, center.lng]);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      container.style.cursor = previousCursor;
-      container.classList.remove('placing-marker');
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [active, map, onCancel, onPlaced]);
-
-  return null;
-}
-
-function FitToServerZones({ zones }: { zones: ManagedZone[] }) {
-  const map = useMap();
-  const fitted = useRef(false);
-
-  useEffect(() => {
-    const serverZones = zones.filter((zone) => zone.source === 'server');
-    if (fitted.current || serverZones.length === 0) {
-      return;
-    }
-    fitted.current = true;
-    map.fitBounds(latLngBounds(serverZones.flatMap((zone) => zone.positions as LatLngTuple[])), {
-      padding: [32, 32],
-    });
-  }, [map, zones]);
-
   return null;
 }
 

@@ -1,0 +1,3 @@
+.leaflet-container.placing-marker .leaflet-interactive {
+  pointer-events: none;
+}
