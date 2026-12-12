@@ -42,14 +42,23 @@ export function toSaveZonesRequest(polygons: ManagedZone[]): SaveZonesRequestBod
 
 // HTTP has no CREATE verb; POST is the standard method for creating resources.
 export async function saveZones(polygons: ManagedZone[]): Promise<void> {
+  const body = toSaveZonesRequest(polygons);
   const request = {
     method: 'POST',
-    url: '/api/zones',
+    url: ZONES_URL,
     headers: { 'Content-Type': 'application/json' },
-    body: toSaveZonesRequest(polygons),
+    body,
   };
-  // Mock success until the server API is available; no data is persisted.
   console.log('[saveZones] request:', JSON.stringify(request, null, 2));
+  const response = await fetch(ZONES_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw new Error(`saveZones failed: ${response.status} ${response.statusText}`);
+  }
+  console.log('[saveZones] response:', JSON.stringify({ status: response.status }, null, 2));
 }
 
 export interface DeleteZonesRequestBody {
@@ -61,12 +70,21 @@ export function toDeleteZonesRequest(polygons: ManagedZone[]): DeleteZonesReques
 }
 
 export async function deleteZones(polygons: ManagedZone[]): Promise<void> {
+  const body = toDeleteZonesRequest(polygons);
   const request = {
     method: 'DELETE',
-    url: '/api/zones',
+    url: ZONES_URL,
     headers: { 'Content-Type': 'application/json' },
-    body: toDeleteZonesRequest(polygons),
+    body,
   };
-  // Mock success until the server API is available; no data is persisted.
   console.log('[deleteZones] request:', JSON.stringify(request, null, 2));
+  const response = await fetch(ZONES_URL, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw new Error(`deleteZones failed: ${response.status} ${response.statusText}`);
+  }
+  console.log('[deleteZones] response:', JSON.stringify({ status: response.status }, null, 2));
 }

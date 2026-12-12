@@ -147,7 +147,7 @@ export function usePolygons({ zones, selectedZoneIds, onZoneSelect, onZoneDesele
     setIsDeletingPolygons(false);
     removeFromSelection(new Set([...draftIds, ...serverIds]));
     if (serverIds.size > 0) {
-      setPolygonDeleteMessage('Server deletion is simulated; changes are not persisted.');
+      setPolygonDeleteMessage('Polygons deleted successfully.');
       onServerZonesDeletedRef.current?.([...serverIds]);
     }
   };
@@ -176,7 +176,7 @@ export function usePolygons({ zones, selectedZoneIds, onZoneSelect, onZoneDesele
     setManagedZones((current) => current.filter((zone) => !draftIds.has(zone.id)));
     setFetchedZones((current) => [...current, ...saved]);
     removeFromSelection(draftIds);
-    setPolygonDeleteMessage('Save is simulated; changes are not persisted.');
+    setPolygonDeleteMessage('Polygons saved successfully.');
   };
 
   const handleDeletePolygon = () => {
