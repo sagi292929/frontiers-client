@@ -24,6 +24,13 @@ body {
 }
 
 .leaflet-marker-icon.marker-selected {
-  outline: 3px solid #fb923c;
-  outline-offset: 3px;
+  /* Leaflet suppresses the clicked marker's outline, so keep selection separate. */
+  box-shadow: 0 0 0 3px #fb923c;
+}
+
+@media (forced-colors: active) {
+  .leaflet-marker-icon.marker-selected {
+    outline: 3px solid Highlight !important;
+    outline-offset: 3px;
+  }
 }

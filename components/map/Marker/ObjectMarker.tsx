@@ -29,7 +29,7 @@ class AccessibleMarkerIcon extends L.Icon {
 
 export function ObjectMarker({ id, position, title, file_id = STANDARD_SYMBOL_FILE_ID, onClick, selected = false }: ObjectMarkerProps) {
   const symbol = getMarkerSymbol(file_id);
-  const label = title ?? symbol.label;
+  const label = title?.trim() ? title : symbol.label;
   const accessibleLabel = selected ? `${label}, selected` : label;
   const icon = useMemo(
     () => new AccessibleMarkerIcon(symbol.url, label, selected),
@@ -47,6 +47,20 @@ export function ObjectMarker({ id, position, title, file_id = STANDARD_SYMBOL_FI
         click: (event) => {
           L.DomEvent.stopPropagation(event);
           onClick?.(id);
+        },
+        keydown: (event) => {
+          if (event.originalEvent.key === 'Enter' || event.originalEvent.key === ' ') {
+            L.DomEvent.stop(event.originalEvent);
+            if (event.originalEvent.key === 'Enter') {
+              onClick?.(id);
+            }
+          }
+        },
+        keyup: (event) => {
+          if (event.originalEvent.key === ' ') {
+            L.DomEvent.stop(event.originalEvent);
+            onClick?.(id);
+          }
         },
       }}
     />
