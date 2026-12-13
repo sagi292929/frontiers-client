@@ -1,6 +1,6 @@
 import { Box, Divider, Stack, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
-import { MapData } from './MapData';
+import { MapData } from './MapData/MapData';
 import { PolygonTools } from './Polygon/PolygonTools';
 import { MarkerTools } from './Marker/MarkerTools';
 import type { MapObject } from './Marker/types';
@@ -52,12 +52,7 @@ export function MapTools({ objects, hasZones, onAddPolygon, onDeletePolygon, onS
       <Stack spacing={2} divider={<Divider />} sx={{ mt: 2 }}>
         <PolygonTools hasZones={hasZones} onAdd={onAddPolygon} onDelete={onDeletePolygon} onSave={onSavePolygon} onCancel={onCancelPolygon} hasDrafts={hasDraftZones} isDrawing={isDrawingPolygon} isDeleting={isDeletingPolygons} isSaving={isSavingPolygons} deleteMessage={polygonDeleteMessage} isPlacingMarker={isPlacingMarker || isSelectingMarker} />
         <MarkerTools hasMarkers={objects.length > 0} onAdd={onAddMarker} onDelete={onDeleteMarker} onSave={onSaveMarker} hasDrafts={hasDraftMarkers} isSaving={isSavingMarkers} isDeleting={isDeletingMarkers} saveMessage={markerSaveMessage} onSelectSymbol={onSelectMarker} onCancel={onCancelMarker} isPlacing={isPlacingMarker} isSelecting={isSelectingMarker} isDrawingPolygon={isDrawingPolygon} />
-        <Box component="section">
-          <Typography component="h3" variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-            Map Data
-          </Typography>
-          <MapData objects={objects} />
-        </Box>
+        <MapData objects={objects} />
       </Stack>
     </Box>
   );

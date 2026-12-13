@@ -155,7 +155,45 @@ URL. GET also sends an `Accept: application/json` header, which is not included
 in its request log. The POST fields `isStandard`, `title`, and `file_id` are
 optional.
 
-# Icons and symbols
+## Response and error handling
+
+- `getMarkers` accepts either a JSON array or an object with a `markers` array.
+  It checks the array shape but does not validate the individual marker fields.
+- `toSaveMarkersRequest` converts Leaflet positions to `{ lat, lng }` and
+  includes optional fields only when defined. `toDeleteMarkersRequest` extracts
+  the marker IDs.
+- All three requests throw on non-2xx responses; network and JSON parsing
+  failures also propagate to the caller. The hook logs load errors and displays
+  save and delete errors.
+- POST and DELETE accept any 2xx status, log it, and do not read the response
+  body or use server-returned IDs. A 2xx response containing a failure flag
+  would therefore still be treated as success.
+
+# MarkerIconSelector.tsx
+
+The selector displays `markerSymbols` as a horizontally scrollable row of
+image-and-label buttons. Choosing a symbol calls `onSelect(file_id)`; the
+parent then closes the selector and starts placement. Cancel calls `onCancel`.
+If there are no symbols, the selector displays a message instead of the row.
+The scrollable region is keyboard-focusable, and its heading labels the button
+group.
+
+# MarkerPlacement.tsx and MarkerPlacement.css
+
+When `active`, `MarkerPlacement` calls `onPlaced` with the clicked map
+coordinates. It focuses the map, adds the `placing-marker` class, and changes
+the cursor to a crosshair. Enter places a marker at the map center when the map
+container itself is focused; Escape calls `onCancel`.
+
+The effect removes its keyboard listener and class and restores the previous
+cursor when placement stops or the component unmounts. `MarkerPlacement.css`
+disables pointer events on interactive Leaflet layers while placement is
+active, allowing map clicks to reach the placement handler. This rule affects
+pointer interactions, not keyboard focus or activation.
+
+# markerSymbols.ts
+
+## Icons and symbols
 
 Marker icons come from [Wikimedia Commons](https://commons.wikimedia.org/) and
 are stored in `components\map\Marker\Symbols`. `markerSymbols.ts` maps each
@@ -163,6 +201,77 @@ symbol filename to a stable `file_id`, which is saved to the database.
 
 If a marker has no `file_id`, it uses `file_id = 1`, the standard location icon.
 An unknown `file_id` does not use this fallback; it raises an error.
+
+Vite's eager `import.meta.glob` discovers supported image files and their URLs.
+The module checks that registered IDs are unique positive integers, every
+registered file exists, and every discovered image has a registered ID; it
+throws when these checks fail. When adding a symbol, register its filename with
+a new ID and keep existing IDs unchanged so saved markers continue to resolve
+to the same images.
+
+Labels are derived from filenames: extensions and an initial pixel-size prefix
+are removed, underscores and hyphens become spaces, and the first two words
+are used. Symbols are sorted by ID. `getMarkerSymbol` looks up a symbol by ID.
+
+# types.ts
+
+`MapObject` describes marker data:
+
+| Field | Meaning |
+|---|---|
+| `id` | Marker identifier. |
+| `position` | Leaflet `LatLngExpression`, such as `[lat, lng]`. |
+| `isStandard` | Optional flag indicating the standard symbol. |
+| `title` | Optional marker title. |
+| `file_id` | Optional symbol identifier. |
+
+`ManagedObject` extends `MapObject` with `source: 'server' | 'draft'`.
+The hook uses this field to distinguish incoming or saved markers from
+unsaved local markers.
+
+# useMarkers.ts
+
+`useMarkers` coordinates marker data and actions for `MapView`. It receives
+parent-supplied `objects`, the `isDrawingPolygon` flag, and an optional
+`onObjectClick` callback.
+
+## Data and state
+
+| State or value | Purpose |
+|---|---|
+| `fetchedObjects` | Server markers loaded on mount and drafts saved during the session. |
+| `draftObjects` | Newly placed markers not yet saved. |
+| `hiddenObjectIds` | Deleted server IDs filtered out of incoming markers. |
+| `allObjects` | Incoming parent and fetched markers combined with drafts for rendering. |
+| `isSelectingMarker`, `isPlacingMarker`, `selectedMarkerFileId` | Track symbol selection and placement. |
+| `selectedMarkerId` | Tracks the selected marker. The returned ID is `null` if it is absent from `allObjects`. |
+| `isSavingMarkers`, `isDeletingMarkers`, `markerSaveMessage` | Drive the controls and status messages. |
+| `markerDeleteDialog` | Ref used to open the delete-all confirmation dialog. |
+
+On mount, the hook fetches markers and logs load failures. It combines parent
+objects with fetched markers, preferring the parent object for duplicate IDs,
+filters hidden IDs, marks incoming markers as `server`, and appends drafts.
+Deleted server IDs remain hidden for the lifetime of the hook, so a later
+marker with the same ID can also remain hidden.
+
+## Actions and operation guards
+
+Adding opens the symbol selector; choosing a symbol starts placement. Creating
+a marker generates a random ID and appends a draft. Cancel clears the
+selection/placement mode and chosen symbol. Marker selection records the ID and
+calls `onObjectClick`, except while drawing a polygon; deselection clears it.
+
+Save sends all current drafts. Delete removes the selected marker or opens the
+delete-all dialog if none is selected. Drafts are removed locally; saved
+markers require a successful server delete first. Saving a selected draft or
+deleting a selected marker clears its selection. The hook returns the data, state,
+dialog ref, and handlers for `MapView` to pass to the map and controls.
+
+`savingRef` and `deletingRef` are synchronous `useRef` flags that prevent
+overlapping save and delete operations, including before React has rendered the
+updated state. Their `.current` values change immediately without causing a
+render; the corresponding `isSavingMarkers` and `isDeletingMarkers` state
+values update the UI. Both refs and state flags are cleared in `finally`.
 
 # Button controls
 
